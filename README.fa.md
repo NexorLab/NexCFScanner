@@ -1,6 +1,7 @@
 # NexCFScanner
 
 [![GitHub Stars](https://img.shields.io/github/stars/NexorLab/NexCFScanner?style=flat&logo=github)](https://github.com/NexorLab/NexCFScanner/stargazers)
+[![CI](https://github.com/NexorLab/NexCFScanner/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/NexorLab/NexCFScanner/actions/workflows/ci.yml)
 [![MIT License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 ![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20-339933?logo=node.js&logoColor=white)
 ![npm](https://img.shields.io/badge/npm-%3E%3D10-CB3837?logo=npm&logoColor=white)
