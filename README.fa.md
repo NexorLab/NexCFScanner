@@ -1,5 +1,13 @@
 # NexCFScanner
 
+[![GitHub Stars](https://img.shields.io/github/stars/NexorLab/NexCFScanner?style=flat&logo=github)](https://github.com/NexorLab/NexCFScanner/stargazers)
+[![MIT License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20-339933?logo=node.js&logoColor=white)
+![npm](https://img.shields.io/badge/npm-%3E%3D10-CB3837?logo=npm&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![Vite](https://img.shields.io/badge/Vite-7-646CFF?logo=vite&logoColor=white)
+
 [English](README.md) | [فارسی](README.fa.md)
 
 **اسکنر رایگان و متن‌باز IPهای CDN برای اندازه‌گیری زمان اتصال TCP و دست‌دهی TLS**
