@@ -17,6 +17,16 @@ NexCFScanner combines a browser-based React interface with a local Node.js engin
 
 > **Project status:** Early development (`0.1.0`). APIs and features may change.
 
+## Screenshots
+
+<p align="center">
+  <img src="docs/assets/screenshots/nexcfscanner-overview-en.png" alt="NexCFScanner main interface" width="960">
+</p>
+
+<p align="center">
+  <img src="docs/assets/screenshots/nexcfscanner-scan-results-en.png" alt="NexCFScanner scan results with country flags" width="960">
+</p>
+
 ## Features
 
 - Manual IPv4 and IPv6 address input.

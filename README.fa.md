@@ -17,6 +17,16 @@ NexCFScanner رابط کاربری React را با یک موتور محلی مب
 
 > **وضعیت پروژه:** نسخه اولیه در حال توسعه (`0.1.0`). قابلیت‌ها و API ممکن است تغییر کنند.
 
+## تصاویر برنامه
+
+<p align="center">
+  <img src="docs/assets/screenshots/nexcfscanner-overview-en.png" alt="نمای اصلی NexCFScanner" width="960">
+</p>
+
+<p align="center">
+  <img src="docs/assets/screenshots/nexcfscanner-scan-results-en.png" alt="نتایج اسکن همراه پرچم کشورها" width="960">
+</p>
+
 ## امکانات
 
 - ورود دستی آدرس‌های IPv4 و IPv6.
