@@ -21,6 +21,7 @@ export interface ProbeOptions {
 
 export interface ProbeResult {
   ip: string;
+  countryCode?: string | null;
   port: number;
   servername: string;
   status: ProbeStatus;

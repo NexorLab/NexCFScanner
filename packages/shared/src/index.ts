@@ -22,6 +22,7 @@ export interface ScanTarget {
 }
 
 export interface ProbeResult extends ScanTarget {
+  countryCode?: string | null;
   status: ProbeStatus;
   tcpMs: number | null;
   tlsMs: number | null;

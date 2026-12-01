@@ -943,6 +943,9 @@ button:disabled {
 .results-body {
   display: flex;
   flex-direction: column;
+  max-height: 570px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .result-row {
@@ -963,6 +966,33 @@ button:disabled {
 }
 
 .ip-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  direction: ltr;
+  text-align: start;
+}
+
+.ip-country-flag {
+  display: block;
+  width: 16px;
+  height: 12px;
+  flex: 0 0 16px;
+  border-radius: 2px;
+  object-fit: contain;
+}
+
+.ip-country-unknown {
+  width: 16px;
+  flex: 0 0 16px;
+  font-size: 13px;
+  line-height: 1;
+  text-align: center;
+}
+
+.ip-address {
+  min-width: 0;
   font-family: monospace;
   font-size: 11px;
   direction: ltr;

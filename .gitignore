@@ -13,3 +13,7 @@ Thumbs.db
 
 # TypeScript build cache
 *.tsbuildinfo
+
+# Local GeoIP databases
+*.mmdb
+*.mmdb.*

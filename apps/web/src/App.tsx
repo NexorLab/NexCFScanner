@@ -5,6 +5,27 @@ import {
   useRef,
   useState,
 } from "react";
+const countryFlagUrls = import.meta.glob<string>(
+  "../../../node_modules/flag-icons/flags/4x3/*.svg",
+  {
+    eager: true,
+    query: "?url",
+    import: "default",
+  },
+);
+
+function getCountryFlagUrl(
+  countryCode: string | null | undefined,
+): string | null {
+  if (!countryCode || !/^[a-z]{2}$/i.test(countryCode)) {
+    return null;
+  }
+
+  const key =
+    `../../../node_modules/flag-icons/flags/4x3/${countryCode.toLowerCase()}.svg`;
+
+  return countryFlagUrls[key] ?? null;
+}
 
 type ScanMode = "web" | "local";
 
@@ -33,6 +54,7 @@ type ScanAction = "pause" | "resume" | "cancel";
 
 interface ProbeResult {
   ip: string;
+  countryCode?: string | null;
   port: number;
   servername: string;
   status: ProbeStatus;
@@ -209,6 +231,26 @@ function formatMs(value: number | null): string {
   return value === null ? "—" : value.toFixed(1);
 }
 
+function formatCountryName(
+  countryCode: string | null | undefined,
+  isFa: boolean,
+): string {
+  if (!countryCode) {
+    return isFa ? "کشور نامشخص" : "Unknown country";
+  }
+
+  try {
+    const names = new Intl.DisplayNames(
+      [isFa ? "fa" : "en"],
+      { type: "region" },
+    );
+
+    return names.of(countryCode.toUpperCase()) ?? countryCode;
+  } catch {
+    return countryCode.toUpperCase();
+  }
+}
+
 function formatStatus(status: ScanStatus, isFa: boolean): string {
   return SCAN_STATUS_TEXT[status][isFa ? "fa" : "en"];
 }
@@ -344,6 +386,23 @@ function App() {
     scanStatus === "paused" ||
     (scanStatus === "cancelled" && (snapshot?.active ?? 0) > 0);
 
+  const displayedResults = useMemo(() => {
+    if (isActiveScan) return results;
+
+    return [...results].sort((a, b) => {
+      if (a.status === "success" && b.status !== "success") return -1;
+      if (a.status !== "success" && b.status === "success") return 1;
+
+      if (a.status === "success" && b.status === "success") {
+        if (a.tlsMs === null && b.tlsMs === null) return 0;
+        if (a.tlsMs === null) return 1;
+        if (b.tlsMs === null) return -1;
+        return a.tlsMs - b.tlsMs;
+      }
+
+      return 0;
+    });
+  }, [results, isActiveScan]);
   const canPause = scanStatus === "running";
   const canResume = scanStatus === "paused";
   const canCancel =
@@ -1441,12 +1500,33 @@ function App() {
                 </div>
               ) : (
                 <div className="results-body">
-                  {results.map((result, index) => (
+                  {displayedResults.map((result, index) => (
                     <div
                       className="result-row results-grid"
                       key={`${result.ip}:${result.port}:${index}`}
                     >
-                      <span className="ip-cell">{result.ip}</span>
+                      <span className="ip-cell">
+                        {getCountryFlagUrl(result.countryCode) ? (
+                          <img
+                            className="ip-country-flag"
+                            src={getCountryFlagUrl(result.countryCode) ?? undefined}
+                            alt={formatCountryName(result.countryCode, isFa)}
+                            title={`${formatCountryName(result.countryCode, isFa)} (${result.countryCode})`}
+                            loading="lazy"
+                            decoding="async"
+                          />
+                        ) : (
+                          <span
+                            className="ip-country-unknown"
+                            role="img"
+                            title={isFa ? "کشور نامشخص" : "Unknown country"}
+                            aria-label={isFa ? "کشور نامشخص" : "Unknown country"}
+                          >
+                            🌐
+                          </span>
+                        )}
+                        <span className="ip-address">{result.ip}</span>
+                      </span>
                       <span>{formatMs(result.tcpMs)}</span>
                       <span>{formatMs(result.tlsMs)}</span>
 

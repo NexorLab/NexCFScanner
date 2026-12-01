@@ -20,6 +20,11 @@ import {
   type ScanSnapshot,
 } from "./controller.js";
 
+import {
+  initializeGeoIp,
+  lookupCountryCode,
+} from "./geoip.js";
+
 import type {
   ProbeOptions,
   ProbeResult,
@@ -588,7 +593,10 @@ function createManagedScan(
     concurrency: input.concurrency,
 
     onResult: (result) => {
-      record.results.push(result);
+      record.results.push({
+        ...result,
+        countryCode: lookupCountryCode(result.ip),
+      });
       record.updatedAt = Date.now();
     },
 
@@ -908,16 +916,18 @@ server.on("error", (error: NodeJS.ErrnoException) => {
   process.exitCode = 1;
 });
 
-server.listen(PORT, HOST, () => {
-  console.log("");
-  console.log("NexCFScanner Local Engine");
-  console.log("------------------------");
-  console.log(`Address: http://${HOST}:${PORT}`);
-  console.log(`Allowed UI origins: ${[...ALLOWED_ORIGINS].join(", ")}`);
-  console.log("");
-  console.log("Authentication token:");
-  console.log(TOKEN);
-  console.log("");
-  console.log("Keep this token private.");
-  console.log("Press Ctrl+C to stop the service.");
+void initializeGeoIp().finally(() => {
+  server.listen(PORT, HOST, () => {
+    console.log("");
+    console.log("NexCFScanner Local Engine");
+    console.log("------------------------");
+    console.log(`Address: http://${HOST}:${PORT}`);
+    console.log(`Allowed UI origins: ${[...ALLOWED_ORIGINS].join(", ")}`);
+    console.log("");
+    console.log("Authentication token:");
+    console.log(TOKEN);
+    console.log("");
+    console.log("Keep this token private.");
+    console.log("Press Ctrl+C to stop the service.");
+  });
 });
