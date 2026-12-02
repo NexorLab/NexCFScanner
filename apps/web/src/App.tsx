@@ -149,7 +149,7 @@ interface HealthResponse {
   version: string;
 }
 
-const ENGINE_URL = "http://127.0.0.1:3210";
+const ENGINE_URL = import.meta.env.DEV ? "http://127.0.0.1:3210" : "";
 
 const RECOMMENDED_PORTS = [
   443,
@@ -180,7 +180,7 @@ const SCAN_STATUS_TEXT: Record<ScanStatus, { en: string; fa: string }> = {
 };
 
 interface ApiRequestOptions extends RequestInit {
-  token: string;
+  token?: string;
 }
 
 async function apiRequest<T>(
@@ -190,10 +190,14 @@ async function apiRequest<T>(
   const { token, headers: suppliedHeaders, ...requestOptions } = options;
 
   const headers = new Headers(suppliedHeaders);
-  headers.set("Authorization", `Bearer ${token}`);
+
+  if (import.meta.env.DEV && token?.trim()) {
+    headers.set("Authorization", `Bearer ${token}`);
+  }
 
   const response = await fetch(`${ENGINE_URL}${path}`, {
     ...requestOptions,
+    credentials: requestOptions.credentials ?? "same-origin",
     headers,
   });
 
@@ -354,6 +358,7 @@ function App() {
   const [notice, setNotice] = useState("");
 
   const cursorRef = useRef(0);
+  const autoConnectStartedRef = useRef(false);
 
   const isFa = language === "fa";
   const scanStatus = snapshot?.status;
@@ -413,7 +418,11 @@ function App() {
 
   // Retrieve new results periodically without refreshing the page.
   useEffect(() => {
-    if (!scanId || !token || !scanStatus) return;
+    if (
+      !scanId ||
+      !scanStatus ||
+      (import.meta.env.DEV && !token.trim())
+    ) return;
 
     let stopped = false;
     let timer: number | undefined;
@@ -486,7 +495,7 @@ function App() {
   async function connectEngine(): Promise<void> {
     const trimmedToken = token.trim();
 
-    if (!trimmedToken) {
+    if (import.meta.env.DEV && !trimmedToken) {
       setEngineStatus("disconnected");
       setEngineMessage(
         isFa
@@ -534,6 +543,18 @@ function App() {
     }
   }
 
+  useEffect(() => {
+    if (
+      !import.meta.env.PROD ||
+      autoConnectStartedRef.current
+    ) {
+      return;
+    }
+
+    autoConnectStartedRef.current = true;
+    void connectEngine();
+  }, []);
+
   async function startScan(): Promise<void> {
     setError("");
     setNotice("");
@@ -547,7 +568,10 @@ function App() {
       return;
     }
 
-    if (engineStatus !== "connected" || !token.trim()) {
+    if (
+      engineStatus !== "connected" ||
+      (import.meta.env.DEV && !token.trim())
+    ) {
       setError(
         isFa
           ? "ابتدا به Local Engine متصل شو."
@@ -925,38 +949,52 @@ function App() {
                 <span className="engine-address">127.0.0.1:3210</span>
               </div>
 
-              <div className="token-row">
-                <label className="field token-field">
-                  <span>{isFa ? "توکن احراز هویت" : "Authentication Token"}</span>
-                  <input
-                    type="password"
-                    value={token}
-                    onChange={(event) => {
-                      setToken(event.target.value);
-                      setEngineStatus("disconnected");
-                      setEngineMessage("");
-                    }}
-                    placeholder={
-                      isFa
-                        ? "توکن نمایش‌داده‌شده در ترمینال"
-                        : "Token printed in the engine terminal"
-                    }
-                    autoComplete="off"
-                    spellCheck={false}
-                  />
-                </label>
+              {import.meta.env.DEV && (
+                <div className="token-row">
+                  <label className="field token-field">
+                    <span>{isFa ? "توکن احراز هویت" : "Authentication Token"}</span>
+                    <input
+                      type="password"
+                      value={token}
+                      onChange={(event) => {
+                        setToken(event.target.value);
+                        setEngineStatus("disconnected");
+                        setEngineMessage("");
+                      }}
+                      placeholder={
+                        isFa
+                          ? "توکن نمایش‌داده‌شده در ترمینال"
+                          : "Token printed in the engine terminal"
+                      }
+                      autoComplete="off"
+                      spellCheck={false}
+                    />
+                  </label>
 
-                <button
-                  className="secondary-button connect-button"
-                  type="button"
-                  onClick={() => void connectEngine()}
-                  disabled={engineStatus === "checking" || !token.trim()}
-                >
-                  {engineStatus === "checking"
-                    ? (isFa ? "در حال اتصال..." : "Connecting...")
-                    : (isFa ? "اتصال و بررسی" : "Connect")}
-                </button>
-              </div>
+                  <button
+                    className="secondary-button connect-button"
+                    type="button"
+                    onClick={() => void connectEngine()}
+                    disabled={engineStatus === "checking" || !token.trim()}
+                  >
+                    {engineStatus === "checking"
+                      ? (isFa ? "در حال اتصال..." : "Connecting...")
+                      : (isFa ? "اتصال و بررسی" : "Connect")}
+                  </button>
+                </div>
+              )}
+
+              {!import.meta.env.DEV &&
+                engineStatus === "disconnected" &&
+                engineMessage && (
+                  <button
+                    className="secondary-button connect-button"
+                    type="button"
+                    onClick={() => void connectEngine()}
+                  >
+                    {isFa ? "تلاش دوباره برای اتصال" : "Retry connection"}
+                  </button>
+                )}
 
               {engineMessage && (
                 <p className={`engine-message ${engineStatus}`}>
@@ -965,9 +1003,13 @@ function App() {
               )}
 
               <p className="security-hint">
-                {isFa
-                  ? "توکن فقط در حافظه صفحه نگهداری می‌شود و در مرورگر ذخیره نمی‌شود."
-                  : "The token stays in page memory and is not saved in browser storage."}
+                {import.meta.env.DEV
+                  ? (isFa
+                    ? "توکن فقط در حافظه صفحه نگهداری می‌شود و در مرورگر ذخیره نمی‌شود."
+                    : "The token stays in page memory and is not saved in browser storage.")
+                  : (isFa
+                    ? "نشست اتصال موتور محلی به‌صورت خودکار مدیریت می‌شود."
+                    : "The local engine session is managed automatically.")}
               </p>
             </section>
           ) : (

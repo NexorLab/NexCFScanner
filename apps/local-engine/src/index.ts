@@ -7,7 +7,6 @@ import {
 import {
   randomBytes,
   randomUUID,
-  timingSafeEqual,
 } from "node:crypto";
 
 import {
@@ -25,6 +24,12 @@ import {
   lookupCountryCode,
 } from "./geoip.js";
 
+import { serveWebUi } from "./static.js";
+import {
+  isAuthorized,
+  type AuthConfig,
+} from "./auth.js";
+
 import type {
   ProbeOptions,
   ProbeResult,
@@ -36,6 +41,7 @@ import type {
 
 const HOST = "127.0.0.1";
 const PORT = 3210;
+const IS_PRODUCTION = process.env.NODE_ENV === "production";
 
 const MAX_REQUEST_BYTES = 1024 * 1024;
 const MAX_INPUT_IPS = 20000;
@@ -53,7 +59,7 @@ const DEFAULT_TIMEOUT_MS = 7000;
 const ALLOWED_ORIGINS = new Set(
   (
     process.env.NEXCF_ALLOWED_ORIGINS ??
-    "http://localhost:5173,http://127.0.0.1:5173"
+    (IS_PRODUCTION ? `http://${HOST}:${PORT}` : "http://localhost:5173,http://127.0.0.1:5173")
   )
     .split(",")
     .map((origin) => origin.trim())
@@ -61,6 +67,13 @@ const ALLOWED_ORIGINS = new Set(
 );
 
 const TOKEN = randomBytes(32).toString("hex");
+const SESSION_TOKEN = randomBytes(32).toString("hex");
+
+const AUTH_CONFIG: AuthConfig = {
+  isProduction: IS_PRODUCTION,
+  token: TOKEN,
+  sessionToken: SESSION_TOKEN,
+};
 
 // --------------------------------------------------
 // Types
@@ -183,26 +196,6 @@ function sendJson(
   });
 
   response.end(JSON.stringify(data));
-}
-
-function isAuthorized(request: IncomingMessage): boolean {
-  const authorization = request.headers.authorization;
-
-  if (!authorization?.startsWith("Bearer ")) {
-    return false;
-  }
-
-  const suppliedToken = Buffer.from(
-    authorization.slice(7),
-    "utf8",
-  );
-
-  const expectedToken = Buffer.from(TOKEN, "utf8");
-
-  return (
-    suppliedToken.length === expectedToken.length &&
-    timingSafeEqual(suppliedToken, expectedToken)
-  );
 }
 
 function isObject(
@@ -769,44 +762,68 @@ async function handleRequest(
     return;
   }
 
-  const origin = request.headers.origin;
+  const requestUrl = new URL(
+    request.url ?? "/",
+    `http://${expectedHost}`,
+  );
 
-  if (!origin || !ALLOWED_ORIGINS.has(origin)) {
+  const isApiRequest =
+    requestUrl.pathname === "/health" ||
+    requestUrl.pathname === "/scans" ||
+    requestUrl.pathname.startsWith("/scans/") ||
+    /^\/scans\/[0-9a-f-]{36}(?:\/(?:pause|resume|cancel))?$/.test(
+      requestUrl.pathname,
+    );
+
+  const origin = request.headers.origin;
+  const isSafeMethod =
+    request.method === "GET" || request.method === "HEAD";
+
+  if (origin && !ALLOWED_ORIGINS.has(origin)) {
     sendJson(response, 403, {
       error: "Origin not allowed",
     });
     return;
   }
 
-  response.setHeader(
-    "Access-Control-Allow-Origin",
-    origin,
-  );
+  if (!origin && !isSafeMethod) {
+    sendJson(response, 403, {
+      error: "Origin header required",
+    });
+    return;
+  }
 
-  response.setHeader("Vary", "Origin");
-
-  response.setHeader(
-    "Access-Control-Allow-Methods",
-    "GET, POST, OPTIONS",
-  );
-
-  response.setHeader(
-    "Access-Control-Allow-Headers",
-    "Authorization, Content-Type",
-  );
-
-  response.setHeader(
-    "Access-Control-Max-Age",
-    "300",
-  );
-
+  if (origin) {
+    response.setHeader("Access-Control-Allow-Origin", origin);
+    response.setHeader("Vary", "Origin");
+    response.setHeader(
+      "Access-Control-Allow-Methods",
+      "GET, POST, OPTIONS",
+    );
+    response.setHeader(
+      "Access-Control-Allow-Headers",
+      "Authorization, Content-Type",
+    );
+    response.setHeader("Access-Control-Max-Age", "300");
+  }
   if (request.method === "OPTIONS") {
     response.writeHead(204);
     response.end();
     return;
   }
 
-  if (!isAuthorized(request)) {
+  if (!isApiRequest) {
+    const served = await serveWebUi(
+      request,
+      response,
+      requestUrl.pathname,
+      IS_PRODUCTION ? SESSION_TOKEN : undefined,
+    );
+
+    if (served) return;
+  }
+
+  if (!isAuthorized(request.headers, AUTH_CONFIG)) {
     sendJson(response, 401, {
       error: "Unauthorized",
     });
@@ -924,10 +941,13 @@ void initializeGeoIp().finally(() => {
     console.log(`Address: http://${HOST}:${PORT}`);
     console.log(`Allowed UI origins: ${[...ALLOWED_ORIGINS].join(", ")}`);
     console.log("");
+if (!IS_PRODUCTION) {
     console.log("Authentication token:");
     console.log(TOKEN);
     console.log("");
     console.log("Keep this token private.");
-    console.log("Press Ctrl+C to stop the service.");
+  }
+
+  console.log("Press Ctrl+C to stop the service.");
   });
 });
