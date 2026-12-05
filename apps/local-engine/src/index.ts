@@ -1,3 +1,5 @@
+import { spawn } from "node:child_process";
+
 import {
   createServer,
   type IncomingMessage,
@@ -42,6 +44,29 @@ import type {
 const HOST = "127.0.0.1";
 const PORT = 3210;
 const IS_PRODUCTION = process.env.NODE_ENV === "production";
+
+function openBrowser(): void {
+  if (!IS_PRODUCTION || process.platform !== "win32") return;
+
+  const browser = spawn(
+    "cmd.exe",
+    ["/c", "start", "", `http://${HOST}:${PORT}`],
+    {
+      detached: true,
+      stdio: "ignore",
+      windowsHide: true,
+    },
+  );
+
+  browser.on("error", (error: Error) => {
+    console.warn(
+      "[Local Engine] Could not open browser:",
+      error.message,
+    );
+  });
+
+  browser.unref();
+}
 
 const MAX_REQUEST_BYTES = 1024 * 1024;
 const MAX_INPUT_IPS = 20000;
@@ -941,13 +966,14 @@ void initializeGeoIp().finally(() => {
     console.log(`Address: http://${HOST}:${PORT}`);
     console.log(`Allowed UI origins: ${[...ALLOWED_ORIGINS].join(", ")}`);
     console.log("");
-if (!IS_PRODUCTION) {
-    console.log("Authentication token:");
-    console.log(TOKEN);
-    console.log("");
-    console.log("Keep this token private.");
-  }
+    if (!IS_PRODUCTION) {
+      console.log("Authentication token:");
+      console.log(TOKEN);
+      console.log("");
+      console.log("Keep this token private.");
+    }
 
-  console.log("Press Ctrl+C to stop the service.");
+    console.log("Press Ctrl+C to stop the service.");
+    openBrowser();
   });
 });

@@ -11,7 +11,9 @@
     "dev": "npm run dev -w @nexcfscanner/web",
     "build": "npm run build -w @nexcfscanner/web",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "test": "npm run test --workspaces --if-present"
+    "test": "npm run test --workspaces --if-present",
+    "build:release": "npm run build --workspace @nexcfscanner/shared && npm run build --workspace @nexcfscanner/ip-ranges && npm run build --workspace @nexcfscanner/scanner-core && npm run build --workspace @nexcfscanner/local-engine && npm run build --workspace @nexcfscanner/web",
+    "package:win": "node -e \"require('node:fs').mkdirSync('release',{recursive:true})\" && npm exec -- pkg . --sea -t node24-win-x64 -o release/NexCFScanner.exe"
   },
   "engines": {
     "node": ">=20.0.0",
@@ -19,10 +21,26 @@
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
+    "@yao-pkg/pkg": "6.26.1",
     "tsx": "^4.20.0",
     "vitest": "^5.1.2"
   },
   "allowScripts": {
     "esbuild@0.28.2": true
+  },
+  "overrides": {
+    "@yao-pkg/pkg": {
+      "tar": "8.0.5"
+    }
+  },
+  "bin": "apps/local-engine/dist/launcher.js",
+  "pkg": {
+    "targets": [
+      "node24-win-x64"
+    ],
+    "sea": true,
+    "assets": [
+      "apps/web/dist/**/*"
+    ]
   }
 }
