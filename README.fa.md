@@ -13,9 +13,18 @@
 
 **اسکنر رایگان و متن‌باز IPهای CDN برای اندازه‌گیری زمان اتصال TCP و دست‌دهی TLS (TLS Handshake)**
 
-NexCFScanner رابط کاربری React را با یک موتور محلی مبتنی بر Node.js ترکیب می‌کند. مرورگر برای تنظیم اسکن و نمایش نتایج استفاده می‌شود و Local Engine آزمون‌های مستقیم TCP و TLS را از رایانه کاربر انجام می‌دهد.
 
-> **وضعیت پروژه:** نسخه اولیه در حال توسعه (`0.1.0`). قابلیت‌ها و API ممکن است تغییر کنند.
+<p dir="rtl" align="right">
+  <span dir="ltr">NexCFScanner</span> رابط کاربری <span dir="ltr">React</span> را با یک موتور محلی مبتنی بر <span dir="ltr">Node.js</span> ترکیب می‌کند. مرورگر برای تنظیم اسکن و نمایش نتایج استفاده می‌شود و <span dir="ltr">Local Engine</span> آزمون‌های مستقیم <span dir="ltr">TCP</span> و <span dir="ltr">TLS</span> را از رایانه کاربر انجام می‌دهد.
+</p>
+
+  
+<p dir="rtl" align="right">
+  <strong>وضعیت پروژه:</strong>
+  نسخه اولیه در حال توسعه (<span dir="ltr">0.1.0</span>).
+  قابلیت‌ها و <span dir="ltr">API</span> ممکن است تغییر کنند.
+</p>
+
 
 ## تصاویر برنامه
 
