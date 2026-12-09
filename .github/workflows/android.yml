@@ -1,0 +1,93 @@
+name: Android Build
+
+on:
+  push:
+    branches:
+      - main
+      - feature/android-app
+    paths:
+      - "apps/web/**"
+      - "packages/**"
+      - ".github/workflows/android.yml"
+      - "package.json"
+      - "package-lock.json"
+
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "apps/web/**"
+      - "packages/**"
+      - ".github/workflows/android.yml"
+      - "package.json"
+      - "package-lock.json"
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build Android Debug APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+          cache-dependency-path: |
+            apps/web/android/*.gradle
+            apps/web/android/**/*.gradle
+            apps/web/android/gradle.properties
+            apps/web/android/gradle/wrapper/gradle-wrapper.properties
+
+      - name: Install Node dependencies
+        run: npm ci
+
+      - name: Build workspace packages and web UI
+        run: npm run build:release
+
+      - name: Sync Capacitor Android project
+        run: npm exec --workspace @nexcfscanner/web -- cap sync android
+
+      - name: Install Android SDK API 37
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses >/dev/null
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0"
+          test -d "$ANDROID_HOME/platforms/android-37.0"
+          if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then
+            ln -s "$ANDROID_HOME/platforms/android-37.0" "$ANDROID_HOME/platforms/android-37"
+          fi
+          test -d "$ANDROID_HOME/platforms/android-37"
+          chmod +x apps/web/android/gradlew
+      - name: Build debug APK
+        working-directory: apps/web/android
+        run: ./gradlew --no-daemon assembleDebug
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: NexCFScanner-Android-debug
+          path: apps/web/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14

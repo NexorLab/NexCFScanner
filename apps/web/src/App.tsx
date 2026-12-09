@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { isAndroidNativePlatform, nativeEngineRequest } from "./native-engine";
 const countryFlagUrls = import.meta.glob<string>(
   "../../../node_modules/flag-icons/flags/4x3/*.svg",
   {
@@ -188,6 +189,10 @@ async function apiRequest<T>(
   options: ApiRequestOptions,
 ): Promise<T> {
   const { token, headers: suppliedHeaders, ...requestOptions } = options;
+
+  if (isAndroidNativePlatform()) {
+    return nativeEngineRequest<T>(path, requestOptions);
+  }
 
   const headers = new Headers(suppliedHeaders);
 
@@ -684,7 +689,7 @@ function App() {
   }
 
   async function performAction(action: ScanAction): Promise<void> {
-    if (!scanId || !token.trim()) return;
+    if (!scanId || (import.meta.env.DEV && !token.trim())) return;
 
     setActionBusy(action);
     setError("");
@@ -899,21 +904,23 @@ function App() {
           </div>
 
           <div className="mode-switch">
-            <button
-              className={mode === "web" ? "mode-option active" : "mode-option"}
-              onClick={() => setMode("web")}
-              type="button"
-              aria-pressed={mode === "web"}
-            >
-              <span className="mode-icon">◎</span>
-              <span>
-                <strong>Web Scan</strong>
-                <small>{isFa ? "حالت مرورگر" : "Browser-based"}</small>
-              </span>
-              <span className="soon-label">
-                {isFa ? "محدود" : "LIMITED"}
-              </span>
-            </button>
+            {!isAndroidNativePlatform() && (
+              <button
+                className={mode === "web" ? "mode-option active" : "mode-option"}
+                onClick={() => setMode("web")}
+                type="button"
+                aria-pressed={mode === "web"}
+              >
+                <span className="mode-icon">◎</span>
+                <span>
+                  <strong>Web Scan</strong>
+                  <small>{isFa ? "حالت مرورگر" : "Browser-based"}</small>
+                </span>
+                <span className="soon-label">
+                  {isFa ? "محدود" : "LIMITED"}
+                </span>
+              </button>
+            )}
 
             <button
               className={mode === "local" ? "mode-option active" : "mode-option"}
@@ -937,16 +944,20 @@ function App() {
               <div className="engine-panel-heading">
                 <div>
                   <strong>
-                    {isFa ? "اتصال به موتور محلی" : "Local Engine Connection"}
+                    {isAndroidNativePlatform() ? (isFa ? "موتور اسکن اندروید" : "Android Scan Engine") : (isFa ? "اتصال به موتور محلی" : "Local Engine Connection")}
                   </strong>
                   <p>
-                    {isFa
-                      ? "سرویس NexCFScanner را روی همین رایانه اجرا کن."
-                      : "Run the NexCFScanner Local Engine on this computer."}
+                    {isAndroidNativePlatform()
+                      ? (isFa
+                        ? "موتور اسکن به‌صورت داخلی در اپلیکیشن اجرا می‌شود."
+                        : "The scan engine runs inside this app.")
+                      : (isFa
+                        ? "سرویس NexCFScanner را روی همین رایانه اجرا کن."
+                        : "Run the NexCFScanner Local Engine on this computer.")}
                   </p>
                 </div>
 
-                <span className="engine-address">127.0.0.1:3210</span>
+                <span className="engine-address">{isAndroidNativePlatform() ? "Native Android Engine" : "127.0.0.1:3210"}</span>
               </div>
 
               {import.meta.env.DEV && (
@@ -1309,8 +1320,12 @@ function App() {
                 <option value="5">5</option>
                 <option value="10">10</option>
                 <option value="20">20</option>
-                <option value="50">50</option>
-                <option value="100">100</option>
+                {!isAndroidNativePlatform() && (
+                  <>
+                    <option value="50">50</option>
+                    <option value="100">100</option>
+                  </>
+                )}
               </select>
             </label>
 
