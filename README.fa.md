@@ -11,7 +11,7 @@
 
 [English](README.md) | [فارسی](README.fa.md)
 
-**اسکنر رایگان و متن‌باز IPهای CDN برای اندازه‌گیری زمان اتصال TCP و دست‌دهی TLS (TLS Handshake)**
+**اسکنر رایگان و متن‌باز IPهای CDN برای اندازه‌گیری زمان اتصال TCP و TLS Handshake**
 
 
 <p dir="rtl" align="right">
@@ -200,4 +200,4 @@ npm run build -w @nexcfscanner/local-engine
 
 ## مجوز
 
-NexCFScanner تحت مجوز [MIT](LICENSE) منتشر می‌شود.
+اسکنر رایگان NexCFScanner تحت مجوز [MIT](LICENSE) منتشر شده است.
