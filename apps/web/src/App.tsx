@@ -1061,18 +1061,18 @@ function App() {
           <div className={scanSource === "provider" ? "configuration-fields provider-mode" : "configuration-fields"}>
             {scanSource === "manual" ? (
               <div className="field">
-                <span>{isFa ? "آدرس‌های IP" : "IP Addresses"}</span>
+                <span>{isFa ? "آدرس‌های IP / محدوده‌های CIDR" : "IP Addresses / CIDR Ranges"}</span>
                 <textarea
                   className="large-textarea"
                   value={ipText}
                   onChange={(event) => setIpText(event.target.value)}
-                  placeholder={"104.16.123.96\n104.17.45.12\n172.64.155.209"}
+                  placeholder={"104.16.123.96\n2606:4700::6810:84e5\n104.16.0.0/13\n2606:4700::/32"}
                   spellCheck={false}
                 />
                 <small className="field-hint">
                   {isFa
-                    ? `${ipCount} آدرس وارد شده؛ هر IP را در یک خط وارد کن.`
-                    : `${ipCount} addresses; enter one IP per line.`}
+                    ? `${ipCount} ورودی؛ هر خط یک IP تکی یا محدوده CIDR وارد کن (IPv4/IPv6). محدوده‌ها بر اساس Max IPs نمونه‌برداری می‌شوند.`
+                    : `${ipCount} entries; enter one IP or CIDR range per line (IPv4/IPv6). Ranges are sampled according to Maximum IPs.`}
                 </small>
               </div>
             ) : (

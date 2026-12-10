@@ -47,6 +47,25 @@ export interface ProviderSamplingResult {
   distribution: RangeSampleDistribution[];
 }
 
+export interface IpRangeSamplingOptions {
+  ranges: readonly string[];
+  count: number;
+  random?: RandomSource;
+}
+
+export interface SampledRangeIp {
+  ip: string;
+  version: IpVersion;
+  sourceRange: string;
+}
+
+export interface IpRangeSamplingResult {
+  requestedCount: number;
+  selectedCount: number;
+  truncated: boolean;
+  addresses: SampledRangeIp[];
+  distribution: RangeSampleDistribution[];
+}
 interface RangePool {
   cidr: string;
   parsed: ParsedCidr;
@@ -188,6 +207,7 @@ function sampleOffsetsWithoutReplacement(
 
 function validateDisjointRanges(
   pools: readonly RangePool[],
+  overlapLabel = "Provider ranges overlap",
 ): void {
   const sorted = [...pools].sort((a, b) => {
     if (a.parsed.version !== b.parsed.version) {
@@ -214,7 +234,7 @@ function validateDisjointRanges(
       current.parsed.first <= previous.parsed.last
     ) {
       throw new Error(
-        `Provider ranges overlap: ${previous.cidr} and ${current.cidr}`,
+        `${overlapLabel}: ${previous.cidr} and ${current.cidr}`,
       );
     }
   }
@@ -408,6 +428,105 @@ export function sampleProviderIps(
     providerId,
     providerName: provider.name,
     family,
+    requestedCount: count,
+    selectedCount: shuffledAddresses.length,
+    truncated: shuffledAddresses.length < count,
+    addresses: shuffledAddresses,
+    distribution,
+  };
+}
+
+
+export function sampleIpRanges(
+  options: IpRangeSamplingOptions,
+): IpRangeSamplingResult {
+  const {
+    ranges,
+    count,
+    random = Math.random,
+  } = options;
+
+  if (
+    !Number.isInteger(count) ||
+    count < 1 ||
+    count > MAX_SAMPLE_COUNT
+  ) {
+    throw new Error(
+      `Sample count must be an integer between 1 and ${MAX_SAMPLE_COUNT}`,
+    );
+  }
+
+  if (ranges.length === 0) {
+    throw new Error("At least one IP range is required");
+  }
+
+  const uniqueRanges = new Map<string, ParsedCidr>();
+
+  for (const range of ranges) {
+    const parsed = parseCidr(range);
+
+    if (!parsed) {
+      throw new Error(`Invalid IP range: ${range}`);
+    }
+
+    uniqueRanges.set(parsed.normalized, parsed);
+  }
+
+  const pools: RangePool[] = [...uniqueRanges].map(
+    ([cidr, parsed]) => ({
+      cidr,
+      parsed,
+      capacity: parsed.last - parsed.first + 1n,
+      selectedCount: 0,
+    }),
+  );
+
+  validateDisjointRanges(
+    pools,
+    "Manual IP ranges overlap",
+  );
+
+  const orderedPools = shuffle(pools, random);
+
+  const selectedCount = allocateSamples(
+    orderedPools,
+    count,
+  );
+
+  const addresses: SampledRangeIp[] = [];
+  const distribution: RangeSampleDistribution[] = [];
+
+  for (const pool of orderedPools) {
+    if (pool.selectedCount === 0) {
+      continue;
+    }
+
+    const offsets = sampleOffsetsWithoutReplacement(
+      pool.capacity,
+      pool.selectedCount,
+      random,
+    );
+
+    distribution.push({
+      cidr: pool.cidr,
+      version: pool.parsed.version,
+      count: offsets.length,
+    });
+
+    for (const offset of offsets) {
+      const value = pool.parsed.first + offset;
+
+      addresses.push({
+        ip: formatIp(value, pool.parsed.version),
+        version: pool.parsed.version,
+        sourceRange: pool.cidr,
+      });
+    }
+  }
+
+  const shuffledAddresses = shuffle(addresses, random);
+
+  return {
     requestedCount: count,
     selectedCount: shuffledAddresses.length,
     truncated: shuffledAddresses.length < count,

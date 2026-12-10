@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   isIpInCidr,
   parseIp,
+  sampleIpRanges,
   sampleProviderIps,
 } from "../src";
 
@@ -185,5 +186,133 @@ describe("Cloudflare IP sampling", () => {
     ).toThrow(
       "Random source must return a number between 0 and 1",
     );
+  });
+});
+
+describe("Manual IP range sampling", () => {
+  it("samples unique IPv4 addresses from a CIDR", () => {
+    const result = sampleIpRanges({
+      ranges: ["192.0.2.0/29"],
+      count: 6,
+      random: () => 0,
+    });
+
+    expect(result.selectedCount).toBe(6);
+    expect(result.addresses).toHaveLength(6);
+    expect(result.truncated).toBe(false);
+
+    const uniqueIps = new Set(
+      result.addresses.map((item) => item.ip),
+    );
+
+    expect(uniqueIps.size).toBe(6);
+
+    for (const item of result.addresses) {
+      expect(parseIp(item.ip)?.version).toBe(4);
+      expect(isIpInCidr(item.ip, "192.0.2.0/29")).toBe(true);
+    }
+  });
+
+  it("samples unique IPv6 addresses from a very large CIDR", () => {
+    const result = sampleIpRanges({
+      ranges: ["2606:4700::/32"],
+      count: 12,
+      random: () => 0,
+    });
+
+    expect(result.selectedCount).toBe(12);
+    expect(result.addresses).toHaveLength(12);
+
+    const uniqueIps = new Set(
+      result.addresses.map((item) => item.ip),
+    );
+
+    expect(uniqueIps.size).toBe(12);
+
+    for (const item of result.addresses) {
+      expect(parseIp(item.ip)?.version).toBe(6);
+      expect(isIpInCidr(item.ip, "2606:4700::/32")).toBe(true);
+    }
+  });
+
+  it("samples from mixed IPv4 and IPv6 ranges", () => {
+    const result = sampleIpRanges({
+      ranges: [
+        "192.0.2.0/30",
+        "2001:db8::/126",
+      ],
+      count: 8,
+      random: () => 0,
+    });
+
+    expect(result.selectedCount).toBe(8);
+
+    expect(
+      result.addresses.filter((item) => item.version === 4),
+    ).toHaveLength(4);
+
+    expect(
+      result.addresses.filter((item) => item.version === 6),
+    ).toHaveLength(4);
+
+    expect(
+      result.distribution.reduce((sum, item) => sum + item.count, 0),
+    ).toBe(8);
+  });
+
+  it("returns all available addresses when the requested count exceeds capacity", () => {
+    const result = sampleIpRanges({
+      ranges: ["192.0.2.0/31"],
+      count: 5,
+      random: () => 0,
+    });
+
+    expect(result.selectedCount).toBe(2);
+    expect(result.addresses).toHaveLength(2);
+    expect(result.truncated).toBe(true);
+  });
+
+  it("deduplicates equivalent CIDR entries", () => {
+    const result = sampleIpRanges({
+      ranges: [
+        "192.0.2.0/30",
+        "192.0.2.1/30",
+      ],
+      count: 4,
+      random: () => 0,
+    });
+
+    expect(result.selectedCount).toBe(4);
+    expect(result.distribution).toHaveLength(1);
+    expect(result.distribution[0]?.cidr).toBe("192.0.2.0/30");
+  });
+
+  it("rejects overlapping manual ranges", () => {
+    expect(() =>
+      sampleIpRanges({
+        ranges: [
+          "192.0.2.0/24",
+          "192.0.2.0/25",
+        ],
+        count: 10,
+        random: () => 0,
+      }),
+    ).toThrow("Manual IP ranges overlap");
+  });
+
+  it("rejects invalid CIDRs and empty range lists", () => {
+    expect(() =>
+      sampleIpRanges({
+        ranges: ["not-a-cidr"],
+        count: 5,
+      }),
+    ).toThrow("Invalid IP range");
+
+    expect(() =>
+      sampleIpRanges({
+        ranges: [],
+        count: 5,
+      }),
+    ).toThrow("At least one IP range is required");
   });
 });
