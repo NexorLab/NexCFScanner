@@ -18,7 +18,7 @@ class NativeScannerPlugin : Plugin() {
         val result = JSObject().apply {
             put("status", "ok")
             put("service", "NexCFScanner Android Engine")
-            put("version", "0.1.0")
+            put("version", "0.2.0")
         }
 
         call.resolve(result)

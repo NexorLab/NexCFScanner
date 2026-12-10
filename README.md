@@ -15,7 +15,7 @@
 
 NexCFScanner combines a browser-based React interface with a local Node.js engine. The browser provides configuration and live results; the Local Engine performs direct TCP and TLS probes from the user's computer.
 
-> **Project status:** Early development (`0.1.0`). APIs and features may change.
+> **Project status:** Early development (`0.2.0`). APIs and features may change.
 
 ## Screenshots
 

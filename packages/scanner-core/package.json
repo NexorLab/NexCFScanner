@@ -1,6 +1,6 @@
 {
   "name": "@nexcfscanner/scanner-core",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "main": "./dist/index.js",
@@ -17,7 +17,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@nexcfscanner/shared": "0.1.0",
-    "@nexcfscanner/ip-ranges": "0.1.0"
+    "@nexcfscanner/shared": "0.2.0",
+    "@nexcfscanner/ip-ranges": "0.2.0"
   }
 }

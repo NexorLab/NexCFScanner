@@ -121,7 +121,7 @@ async function fetchText(
   const response = await fetch(url, {
     signal: AbortSignal.timeout(timeoutMs),
     headers: {
-      "User-Agent": "NexCFScanner/0.1.0",
+      "User-Agent": "NexCFScanner/0.2.0",
     },
   });
 
@@ -251,7 +251,7 @@ async function refreshDatabase(family: IpFamily): Promise<void> {
   const response = await fetch(DATABASES[family].url, {
     signal: AbortSignal.timeout(DATABASE_TIMEOUT_MS),
     headers: {
-      "User-Agent": "NexCFScanner/0.1.0",
+      "User-Agent": "NexCFScanner/0.2.0",
     },
   });
 

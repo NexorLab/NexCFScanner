@@ -21,7 +21,7 @@
   
 <p dir="rtl" align="right">
   <strong>وضعیت پروژه:</strong>
-  نسخه اولیه در حال توسعه (<span dir="ltr">0.1.0</span>).
+  نسخه اولیه در حال توسعه (<span dir="ltr">0.2.0</span>).
   قابلیت‌ها و <span dir="ltr">API</span> ممکن است تغییر کنند.
 </p>
 

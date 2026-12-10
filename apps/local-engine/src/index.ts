@@ -868,7 +868,7 @@ async function handleRequest(
     sendJson(response, 200, {
       status: "ok",
       service: "NexCFScanner Local Engine",
-      version: "0.1.0",
+      version: "0.2.0",
     });
 
     return;

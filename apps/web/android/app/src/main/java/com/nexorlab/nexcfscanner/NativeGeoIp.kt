@@ -496,7 +496,7 @@ internal object NativeGeoIp {
             connectTimeout = timeoutMs
             readTimeout = timeoutMs
             instanceFollowRedirects = true
-            setRequestProperty("User-Agent", "NexCFScanner/0.1.0")
+            setRequestProperty("User-Agent", "NexCFScanner/0.2.0")
         }
     }
 

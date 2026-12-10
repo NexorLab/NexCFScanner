@@ -1,6 +1,6 @@
 {
   "name": "nexcfscanner",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Free and open-source Cloudflare IP scanner",
   "workspaces": [

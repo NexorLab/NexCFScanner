@@ -831,7 +831,7 @@ function App() {
         </a>
 
         <div className="header-actions">
-          <span className="version">v0.1.0</span>
+          <span className="version">v0.2.0</span>
 
           <button
             className="icon-button"

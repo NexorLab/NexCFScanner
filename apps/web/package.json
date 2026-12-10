@@ -1,6 +1,6 @@
 {
   "name": "@nexcfscanner/web",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -12,7 +12,7 @@
   "dependencies": {
     "@capacitor/android": "9.1.1",
     "@capacitor/core": "9.1.1",
-    "@nexcfscanner/scanner-core": "0.1.0",
+    "@nexcfscanner/scanner-core": "0.2.0",
     "flag-icons": "^7.6.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"

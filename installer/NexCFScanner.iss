@@ -1,5 +1,5 @@
 #define MyAppName "NexCFScanner"
-#define MyAppVersion "0.1.0"
+#define MyAppVersion "0.2.0"
 #define MyAppPublisher "NexorLab"
 #define MyAppURL "https://github.com/NexorLab/NexCFScanner"
 #define MyAppExeName "NexCFScanner.exe"
@@ -35,7 +35,7 @@ VersionInfoCompany={#MyAppPublisher}
 VersionInfoDescription=Free and open-source Cloudflare IP scanner
 VersionInfoProductName={#MyAppName}
 VersionInfoProductVersion={#MyAppVersion}
-VersionInfoVersion=0.1.0.0
+VersionInfoVersion=0.2.0.0
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
