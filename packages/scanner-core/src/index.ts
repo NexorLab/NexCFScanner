@@ -3,6 +3,7 @@ import type { ScanTarget } from "@nexcfscanner/shared";
 import {
   parseCidr,
   parseIp,
+  sampleIpRanges,
   sampleProviderIps,
   type ParsedCidr,
   type ParsedIp,
@@ -89,6 +90,9 @@ export interface ProviderScanPlan
 // --------------------------------------------------
 // Internal Helpers
 // --------------------------------------------------
+
+const DEFAULT_MANUAL_CIDR_SAMPLE_COUNT = 100;
+const MAX_MANUAL_CIDR_SAMPLE_COUNT = 100_000;
 
 function compileRanges(
   ranges: readonly string[],
@@ -207,6 +211,7 @@ export function createScanPlan(
 
   const seen = new Set<string>();
   const candidates: string[] = [];
+  const manualRanges: string[] = [];
 
   const stats: ScanPlanStats = {
     inputIpCount: ips.length,
@@ -221,6 +226,18 @@ export function createScanPlan(
   };
 
   for (const input of ips) {
+    if (input.includes("/")) {
+      const parsedRange = parseCidr(input);
+
+      if (!parsedRange) {
+        stats.invalidIpCount++;
+      } else {
+        manualRanges.push(parsedRange.normalized);
+      }
+
+      continue;
+    }
+
     const parsed = parseIp(input);
 
     if (!parsed) {
@@ -259,9 +276,64 @@ export function createScanPlan(
     candidates.push(ip);
   }
 
-  const selectedIps = maxIps === undefined
+  const effectiveMaxIps = maxIps ??
+    (manualRanges.length > 0
+      ? DEFAULT_MANUAL_CIDR_SAMPLE_COUNT
+      : undefined);
+
+  if (manualRanges.length > 0 && effectiveMaxIps !== undefined) {
+    const sampleCount = Math.min(
+      MAX_MANUAL_CIDR_SAMPLE_COUNT,
+      effectiveMaxIps + candidates.length,
+    );
+
+    const sampled = sampleIpRanges({
+      ranges: manualRanges,
+      count: sampleCount,
+    });
+
+    for (const sample of sampled.addresses) {
+      const parsed = parseIp(sample.ip);
+
+      if (!parsed) {
+        continue;
+      }
+
+      const ip = parsed.normalized;
+
+      if (seen.has(ip)) {
+        stats.duplicateIpCount++;
+        continue;
+      }
+
+      seen.add(ip);
+      stats.uniqueIpCount++;
+
+      if (regex && !regex.test(ip)) {
+        stats.regexMismatchCount++;
+        continue;
+      }
+
+      if (
+        include.length > 0 &&
+        !matchesAnyRange(parsed, include)
+      ) {
+        stats.notIncludedCount++;
+        continue;
+      }
+
+      if (matchesAnyRange(parsed, exclude)) {
+        stats.excludedIpCount++;
+        continue;
+      }
+
+      candidates.push(ip);
+    }
+  }
+
+  const selectedIps = effectiveMaxIps === undefined
     ? candidates
-    : candidates.slice(0, maxIps);
+    : candidates.slice(0, effectiveMaxIps);
 
   stats.selectedIpCount = selectedIps.length;
 

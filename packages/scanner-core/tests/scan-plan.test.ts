@@ -307,4 +307,104 @@ describe("createScanPlan", () => {
     expect(plan.totalTargets).toBe(0);
     expect(plan.targets).toEqual([]);
   });
+
+  it("samples IPv4 addresses from a manual CIDR", () => {
+    const plan = createScanPlan({
+      ips: ["192.0.2.0/29"],
+      ports: [443],
+      servername: "cloudflare.com",
+      maxIps: 4,
+    });
+
+    expect(plan.totalIps).toBe(4);
+    expect(new Set(plan.targets.map((target) => target.ip)).size).toBe(4);
+    expect(
+      plan.targets.every((target) => /^192\.0\.2\.\d+$/.test(target.ip)),
+    ).toBe(true);
+  });
+
+  it("samples IPv6 addresses from a large manual CIDR", () => {
+    const plan = createScanPlan({
+      ips: ["2606:4700::/32"],
+      ports: [443],
+      servername: "cloudflare.com",
+      maxIps: 8,
+    });
+
+    expect(plan.totalIps).toBe(8);
+    expect(new Set(plan.targets.map((target) => target.ip)).size).toBe(8);
+    expect(
+      plan.targets.every((target) => target.ip.startsWith("2606:4700:")),
+    ).toBe(true);
+  });
+
+  it("combines individual IPs and CIDR ranges within the maximum limit", () => {
+    const plan = createScanPlan({
+      ips: [
+        "192.0.2.1",
+        "192.0.2.0/29",
+      ],
+      ports: [443],
+      servername: "cloudflare.com",
+      maxIps: 4,
+    });
+
+    expect(plan.totalIps).toBe(4);
+    expect(plan.targets[0]?.ip).toBe("192.0.2.1");
+    expect(new Set(plan.targets.map((target) => target.ip)).size).toBe(4);
+  });
+
+  it("applies include and exclude filters to sampled CIDR addresses", () => {
+    const plan = createScanPlan({
+      ips: ["192.0.2.0/29"],
+      ports: [443],
+      servername: "cloudflare.com",
+      maxIps: 100,
+      includeRanges: ["192.0.2.0/29"],
+      excludeRanges: ["192.0.2.0/30"],
+    });
+
+    expect(plan.totalIps).toBe(4);
+    expect(plan.stats.excludedIpCount).toBe(4);
+    expect(
+      plan.targets.every((target) =>
+        ["192.0.2.4", "192.0.2.5", "192.0.2.6", "192.0.2.7"].includes(target.ip),
+      ),
+    ).toBe(true);
+  });
+
+  it("limits manual CIDR sampling to 100 IPs by default", () => {
+    const plan = createScanPlan({
+      ips: ["192.0.2.0/24"],
+      ports: [443],
+      servername: "cloudflare.com",
+    });
+
+    expect(plan.totalIps).toBe(100);
+    expect(plan.totalTargets).toBe(100);
+  });
+
+  it("counts invalid manual CIDR entries", () => {
+    const plan = createScanPlan({
+      ips: ["2606:4700::/129"],
+      ports: [443],
+      servername: "cloudflare.com",
+    });
+
+    expect(plan.totalIps).toBe(0);
+    expect(plan.stats.invalidIpCount).toBe(1);
+  });
+
+  it("rejects overlapping manual CIDR ranges", () => {
+    expect(() =>
+      createScanPlan({
+        ips: [
+          "192.0.2.0/24",
+          "192.0.2.0/25",
+        ],
+        ports: [443],
+        servername: "cloudflare.com",
+      }),
+    ).toThrow("Manual IP ranges overlap");
+  });
 });
